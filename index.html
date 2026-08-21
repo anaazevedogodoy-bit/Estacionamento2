@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Estacionamento - AutoPark</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitulo {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .vagas-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+
+        .vaga {
+            background: #28a745;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.3s;
+            font-weight: bold;
+        }
+
+        .vaga.ocupada {
+            background: #dc3545;
+        }
+
+        .vaga.preferencial {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .vaga.preferencial.ocupada {
+            background: #dc3545;
+        }
+
+        .vaga:hover {
+            transform: scale(1.05);
+        }
+
+        .abas {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #dee2e6;
+            flex-wrap: wrap;
+        }
+
+        .aba {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .aba.ativa {
+            border-bottom: 3px solid #667eea;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .conteudo-aba {
+            display: none;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .conteudo-aba.ativa {
+            display: block;
+        }
+
+        form {
+            display: grid;
+            gap: 15px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .form-row-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+
+        .form-group {
+            display: grid;
+            gap: 5px;
+        }
+
+        .form-group-full {
+            display: grid;
+            gap: 5px;
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        input, select, textarea {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #764ba2;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            overflow-x: auto;
+            display: block;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            position: sticky;
+            top: 0;
+        }
+
+        .precos {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .card-preco {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            border-radius: 5px;
+            display: none;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .btn-acao {
+            background: #ffc107;
+            color: #333;
+            margin-left: 10px;
+            padding: 5px 10px;
+            font-size: 12px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        .btn-acao:hover {
+            background: #ff9800;
+        }
+
+        .estatisticas {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .card-estatistica {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .card-estatistica h4 {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .card-estatistica p {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .detalhes-pagamento {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            border: 2px solid #28a745;
+        }
+
+        @media (max-width: 768px) {
+            .vagas-container {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            }
+            
+            .vaga {
+                font-size: 12px;
+                padding: 10px;
+            }
+
+            .form-row, .form-row-3 {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚗 AutoPark Estacionamento 🚙</h1>
+        <div class="subtitulo">Sistema inteligente de gestão de estacionamento</div>
+        
+        <div class="vagas-container" id="vagasContainer"></div>
+        
+        <div class="abas">
+            <button class="aba ativa" onclick="mostrarAba('veiculo')">🚘 Cadastro de Veículo</button>
+            <button class="aba" onclick="mostrarAba('cliente')">👤 Cadastro de Cliente</button>
+            <button class="aba" onclick="mostrarAba('entrada')">🅿️ Registrar Entrada</button>
+            <button class="aba" onclick="mostrarAba('saida')">💰 Registrar Saída</button>
+            <button class="aba" onclick="mostrarAba('relatorios')">📊 Relatórios</button>
+        </div>
+        
+        <!-- Aba de Cadastro de Veículo -->
+        <div id="veiculo" class="conteudo-aba ativa">
+            <h2>🚘 Cadastro de Veículo</h2>
+            <form id="formVeiculo">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Placa:</label>
+                        <input type="text" id="placa" required placeholder="AAA-1234">
+                    </div>
+                    <div class="form-group">
+                        <label>Modelo/Marca:</label>
+                        <input type="text" id="modelo" required placeholder="Ex: Honda Civic">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Cor:</label>
+                        <input type="text" id="cor" required placeholder="Ex: Prata">
+                    </div>
+                    <div class="form-group">
+                        <label>Ano:</label>
+                        <input type="number" id="ano" required min="1950" max="2026">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Tamanho:</label>
+                        <select id="tamanho">
+                            <option value="Pequeno">Pequeno</option>
+                            <option value="Médio" selected>Médio</option>
+                            <option value="Grande">Grande</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tipo:</label>
+                        <select id="tipo">
+                            <option value="Carro">Carro</option>
+                            <option value="Moto">Moto</option>
+                            <option value="Caminhonete">Caminhonete</option>
+                            <option value="SUV">SUV</option>
+                            <option value="Van">Van</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit">Cadastrar Veículo</button>
+            </form>
+            
+            <h3 style="margin-top: 30px;">📋 Veículos Cadastrados</h3>
+            <table id="tabelaVeiculos">
+                <thead>
+                    <tr><th>Placa</th><th>Modelo</th><th>Cor</th><th>Ano</th><th>Tamanho</th><th>Tipo</th><th>Cliente</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        
+        <!-- Aba de Cadastro de Cliente com endereço separado -->
+        <div id="cliente" class="conteudo-aba">
+            <h2>👤 Cadastro de Cliente</h2>
+            <form id="formCliente">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Nome Completo:</label>
+                        <input type="text" id="nomeCliente" required>
+                    </div>
+                    <div class="form-group">
+                        <label>CPF:</label>
+                        <input type="text" id="cpfCliente" required placeholder="000.000.000-00">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Telefone:</label>
+                        <input type="tel" id="telefoneCliente" placeholder="(11) 99999-9999">
+                    </div>
+                    <div class="form-group">
+                        <label>Email:</label>
+                        <input type="email" id="emailCliente" placeholder="email@exemplo.com">
+                    </div>
+                </div>
+                
+                <h4 style="margin-top: 10px;">📍 Endereço</h4>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>CEP:</label>
+                        <input type="text" id="cepCliente" placeholder="00000-000">
+                    </div>
+                    <div class="form-group">
+                        <label>Rua:</label>
+                        <input type="text" id="ruaCliente" placeholder="Nome da rua">
+                    </div>
+                </div>
+                <div class="form-row-3">
+                    <div class="form-group">
+                        <label>Número:</label>
+                        <input type="text" id="numeroCliente" placeholder="123">
+                    </div>
+                    <div class="form-group">
+                        <label>Bairro:</label>
+                        <input type="text" id="bairroCliente" placeholder="Bairro">
+                    </div>
+                    <div class="form-group">
+                        <label>Cidade:</label>
+                        <input type="text" id="cidadeCliente" placeholder="Cidade">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Estado:</label>
+                        <select id="estadoCliente">
+                            <option value="">Selecione</option>
+                            <option value="AC">Acre</option>
+                            <option value="AL">Alagoas</option>
+                            <option value="AP">Amapá</option>
+                            <option value="AM">Amazonas</option>
+                            <option value="BA">Bahia</option>
+                            <option value="CE">Ceará</option>
+                            <option value="DF">Distrito Federal</option>
+                            <option value="ES">Espírito Santo</option>
+                            <option value="GO">Goiás</option>
+                            <option value="MA">Maranhão</option>
+                            <option value="MT">Mato Grosso</option>
+                            <option value="MS">Mato Grosso do Sul</option>
+                            <option value="MG">Minas Gerais</option>
+                            <option value="PA">Pará</option>
+                            <option value="PB">Paraíba</option>
+                            <option value="PR">Paraná</option>
+                            <option value="PE">Pernambuco</option>
+                            <option value="PI">Piauí</option>
+                            <option value="RJ">Rio de Janeiro</option>
+                            <option value="RN">Rio Grande do Norte</option>
+                            <option value="RS">Rio Grande do Sul</option>
+                            <option value="RO">Rondônia</option>
+                            <option value="RR">Roraima</option>
+                            <option value="SC">Santa Catarina</option>
+                            <option value="SP">São Paulo</option>
+                            <option value="SE">Sergipe</option>
+                            <option value="TO">Tocantins</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Complemento:</label>
+                        <input type="text" id="complementoCliente" placeholder="Apto, Bloco, etc">
+                    </div>
+                </div>
+                
+                <div class="form-row" style="margin-top: 10px;">
+                    <div class="form-group">
+                        <label>Veículo (Placa):</label>
+                        <select id="veiculoCliente" required>
+                            <option value="">Selecione um veículo</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit">Cadastrar Cliente</button>
+            </form>
+            
+            <h3 style="margin-top: 30px;">📋 Clientes Cadastrados</h3>
+            <table id="tabelaClientes">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>CPF</th>
+                        <th>Telefone</th>
+                        <th>Email</th>
+                        <th>Endereço</th>
+                        <th>Veículo</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        
+        <!-- Aba de Registrar Entrada -->
+        <div id="entrada" class="conteudo-aba">
+            <h2>🅿️ Registrar Entrada</h2>
+            <form id="formEntrada">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Veículo (Placa):</label>
+                        <select id="placaEntrada" required>
+                            <option value="">Selecione um veículo</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tipo de Vaga:</label>
+                        <select id="tipoVaga">
+                            <option value="normal">Normal</option>
+                            <option value="preferencial">Preferencial</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit">Registrar Entrada</button>
+            </form>
+            
+            <h3 style="margin-top: 30px;">🚗 Veículos Estacionados</h3>
+            <table id="tabelaEstacionadosParcial">
+                <thead>
+                    <tr><th>Placa</th><th>Modelo</th><th>Vaga</th><th>Entrada</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        
+        <!-- Aba de Registrar Saída -->
+        <div id="saida" class="conteudo-aba">
+            <h2>💰 Registrar Saída</h2>
+            <form id="formSaida">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Veículo Estacionado:</label>
+                        <select id="veiculoSaida" required>
+                            <option value="">Selecione um veículo</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tipo de Pagamento:</label>
+                        <select id="tipoPagamento">
+                            <option value="hora">Por Hora (R$ 5,00/hora)</option>
+                            <option value="diaria">Diária (R$ 30,00)</option>
+                            <option value="anual">Plano Anual (R$ 3.000,00)</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit">Calcular e Registrar Saída</button>
+            </form>
+            
+            <div id="detalhesPagamento" class="detalhes-pagamento" style="display:none;">
+                <h3>Detalhes do Pagamento</h3>
+                <div id="infoPagamento"></div>
+            </div>
+        </div>
+        
+        <!-- Aba de Relatórios -->
+        <div id="relatorios" class="conteudo-aba">
+            <h2>📊 Relatórios Gerenciais</h2>
+            
+            <div class="estatisticas" id="estatisticas">
+                <div class="card-estatistica">
+                    <h4>Vagas Totais</h4>
+                    <p id="totalVagas">0</p>
+                </div>
+                <div class="card-estatistica">
+                    <h4>Vagas Ocupadas</h4>
+                    <p id="vagasOcupadas">0</p>
+                </div>
+                <div class="card-estatistica">
+                    <h4>Faturamento Total</h4>
+                    <p id="faturamentoTotal">R$ 0,00</p>
+                </div>
+                <div class="card-estatistica">
+                    <h4>Clientes Cadastrados</h4>
+                    <p id="totalClientes">0</p>
+                </div>
+            </div>
+            
+            <div class="precos">
+                <div class="card-preco">
+                    <h3>💰 Tabela de Preços</h3>
+                    <p>⏰ Hora: R$ 5,00</p>
+                    <p>📅 Diária: R$ 30,00</p>
+                    <p>📆 Plano Anual: R$ 3.000,00</p>
+                    <hr>
+                    <p><strong>Desconto para clientes cadastrados: 10%</strong></p>
+                </div>
+            </div>
+            
+            <h3>🚗 Veículos Estacionados no Momento</h3>
+            <table id="tabelaEstacionados">
+                <thead>
+                    <tr><th>Placa</th><th>Modelo</th><th>Cliente</th><th>Vaga</th><th>Entrada</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            
+            <h3 style="margin-top: 30px;">📜 Histórico de Movimentações</h3>
+            <table id="tabelaHistorico">
+                <thead>
+                    <tr><th>Placa</th><th>Cliente</th><th>Entrada</th><th>Saída</th><th>Tempo</th><th>Valor</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+    
+    <div id="status" class="status"></div>
+    
+    <script>
+        // ============================================
+        // BANCO DE DADOS (SQLite via localStorage)
+        // ============================================
+        class Database {
+            constructor() {
+                this.dbName = 'estacionamento_db';
+                this.initDB();
+            }
+
+            getData() {
+                const data = localStorage.getItem(this.dbName);
+                return data ? JSON.parse(data) : null;
+            }
+
+            saveData(data) {
+                localStorage.setItem(this.dbName, JSON.stringify(data));
+            }
+
+            initDB() {
+                let db = this.getData();
+                if (!db) {
+                    db = {
+                        veiculos: [],
+                        clientes: [],
+                        vagas: [],
+                        historico: [],
+                        proximoId: 1
+                    };
+                    
+                    // Inicializar vagas
+                    for (let i = 1; i <= 15; i++) {
+                        db.vagas.push({ id: i, numero: i, tipo: 'normal', ocupado: false, placa: null, entrada: null });
+                    }
+                    for (let i = 16; i <= 20; i++) {
+                        db.vagas.push({ id: i, numero: i, tipo: 'preferencial', ocupado: false, placa: null, entrada: null });
+                    }
+                    
+                    this.saveData(db);
+                }
+            }
+
+            // ============ VEÍCULOS ============
+            cadastrarVeiculo(placa, modelo, cor, ano, tamanho, tipo) {
+                const db = this.getData();
+                if (db.veiculos.find(v => v.placa === placa.toUpperCase())) {
+                    return { success: false, message: 'Placa já cadastrada!' };
+                }
+                
+                db.veiculos.push({
+                    placa: placa.toUpperCase(),
+                    modelo,
+                    cor,
+                    ano: parseInt(ano),
+                    tamanho,
+                    tipo
+                });
+                this.saveData(db);
+                return { success: true, message: 'Veículo cadastrado com sucesso!' };
+            }
+
+            listarVeiculos() {
+                const db = this.getData();
+                return db.veiculos.map(v => {
+                    const cliente = db.clientes.find(c => c.placa === v.placa);
+                    return { ...v, cliente: cliente ? cliente.nome : null };
+                });
+            }
+
+            buscarVeiculo(placa) {
+                const db = this.getData();
+                return db.veiculos.find(v => v.placa === placa.toUpperCase());
+            }
+
+            // ============ CLIENTES ============
+            cadastrarCliente(cpf, nome, telefone, email, cep, rua, numero, bairro, cidade, estado, complemento, placa) {
+                const db = this.getData();
+                
+                if (db.clientes.find(c => c.cpf === cpf)) {
+                    return { success: false, message: 'CPF já cadastrado!' };
+                }
+                
+                if (!db.veiculos.find(v => v.placa === placa.toUpperCase())) {
+                    return { success: false, message: 'Veículo não encontrado!' };
+                }
+                
+                if (db.clientes.find(c => c.placa === placa.toUpperCase())) {
+                    return { success: false, message: 'Este veículo já está vinculado a outro cliente!' };
+                }
+                
+                // Monta endereço completo
+                const enderecoCompleto = `${rua}, ${numero}${complemento ? ' - ' + complemento : ''}, ${bairro}, ${cidade} - ${estado}, CEP: ${cep}`;
+                
+                db.clientes.push({
+                    cpf,
+                    nome,
+                    telefone,
+                    email,
+                    cep,
+                    rua,
+                    numero,
+                    bairro,
+                    cidade,
+                    estado,
+                    complemento,
+                    endereco: enderecoCompleto,
+                    placa: placa.toUpperCase()
+                });
+                this.saveData(db);
+                return { success: true, message: 'Cliente cadastrado com sucesso!' };
+            }
+
+            listarClientes() {
+                const db = this.getData();
+                return db.clientes.map(c => {
+                    const veiculo = db.veiculos.find(v => v.placa === c.placa);
+                    return {
+                        ...c,
+                        veiculo: veiculo ? `${veiculo.placa} - ${veiculo.modelo}` : null
+                    };
+                });
+            }
+
+            // ============ VAGAS ============
+            listarVagas() {
+                const db = this.getData();
+                return db.vagas;
+            }
+
+            registrarEntrada(placa, tipoVaga) {
+                const db = this.getData();
+                
+                if (!db.veiculos.find(v => v.placa === placa.toUpperCase())) {
+                    return { success: false, message: 'Veículo não encontrado!' };
+                }
+                
+                if (db.vagas.find(v => v.placa === placa.toUpperCase() && v.ocupado)) {
+                    return { success: false, message: 'Veículo já está estacionado!' };
+                }
+                
+                const vaga = db.vagas.find(v => v.tipo === tipoVaga && !v.ocupado);
+                if (!vaga) {
+                    return { success: false, message: `Não há vagas ${tipoVaga}s disponíveis!` };
+                }
+                
+                const agora = new Date().toISOString();
+                vaga.ocupado = true;
+                vaga.placa = placa.toUpperCase();
+                vaga.entrada = agora;
+                
+                this.saveData(db);
+                return { success: true, message: `Entrada registrada! Vaga ${vaga.numero}`, vaga: vaga.numero };
+            }
+
+            registrarSaida(placa, tipoPagamento) {
+                const db = this.getData();
+                
+                const vaga = db.vagas.find(v => v.placa === placa.toUpperCase() && v.ocupado);
+                if (!vaga) {
+                    return { success: false, message: 'Veículo não está estacionado!' };
+                }
+                
+                const entrada = new Date(vaga.entrada);
+                const saida = new Date();
+                const diffHoras = Math.max(1, Math.ceil((saida - entrada) / (1000 * 60 * 60)));
+                
+                const precos = { hora: 5, diaria: 30, anual: 3000 };
+                let valor = 0;
+                if (tipoPagamento === 'hora') {
+                    valor = diffHoras * precos.hora;
+                } else if (tipoPagamento === 'diaria') {
+                    valor = precos.diaria;
+                } else if (tipoPagamento === 'anual') {
+                    valor = precos.anual;
+                }
+                
+                const cliente = db.clientes.find(c => c.placa === placa.toUpperCase());
+                let desconto = 0;
+                if (cliente) {
+                    desconto = valor * 0.1;
+                    valor = valor - desconto;
+                }
+                
+                db.historico.push({
+                    id: db.proximoId++,
+                    placa: placa.toUpperCase(),
+                    entrada: vaga.entrada,
+                    saida: saida.toISOString(),
+                    valor: valor,
+                    horas: diffHoras,
+                    desconto: desconto
+                });
+                
+                vaga.ocupado = false;
+                vaga.placa = null;
+                vaga.entrada = null;
+                
+                this.saveData(db);
+                return {
+                    success: true,
+                    message: `Saída registrada! Valor: R$ ${valor.toFixed(2)}`,
+                    valor,
+                    horas: diffHoras,
+                    desconto,
+                    cliente: cliente ? cliente.nome : null
+                };
+            }
+
+            // ============ RELATÓRIOS ============
+            getEstatisticas() {
+                const db = this.getData();
+                const totalVagas = db.vagas.length;
+                const vagasOcupadas = db.vagas.filter(v => v.ocupado).length;
+                const faturamento = db.historico.reduce((sum, h) => sum + h.valor, 0);
+                const totalClientes = db.clientes.length;
+                
+                return { totalVagas, vagasOcupadas, faturamento, totalClientes };
+            }
+
+            getEstacionados() {
+                const db = this.getData();
+                return db.vagas
+                    .filter(v => v.ocupado)
+                    .map(v => {
+                        const veiculo = db.veiculos.find(ve => ve.placa === v.placa);
+                        const cliente = db.clientes.find(c => c.placa === v.placa);
+                        return {
+                            placa: v.placa,
+                            modelo: veiculo ? veiculo.modelo : 'Desconhecido',
+                            vaga: v.numero,
+                            entrada: v.entrada,
+                            cliente: cliente ? cliente.nome : null
+                        };
+                    });
+            }
+
+            getHistorico() {
+                const db = this.getData();
+                return db.historico.map(h => {
+                    const cliente = db.clientes.find(c => c.placa === h.placa);
+                    return {
+                        ...h,
+                        cliente: cliente ? cliente.nome : null
+                    };
+                });
+            }
+        }
+
+        // ============================================
+        // INICIALIZAÇÃO
+        // ============================================
+        const db = new Database();
+
+        // ============================================
+        // FUNÇÕES DA INTERFACE
+        // ============================================
+        function mostrarStatus(mensagem, sucesso = true) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = mensagem;
+            statusDiv.style.backgroundColor = sucesso ? '#28a745' : '#dc3545';
+            statusDiv.style.display = 'block';
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        function mostrarAba(abaId) {
+            document.querySelectorAll('.conteudo-aba').forEach(aba => {
+                aba.classList.remove('ativa');
+            });
+            document.querySelectorAll('.aba').forEach(btn => {
+                btn.classList.remove('ativa');
+            });
+            document.getElementById(abaId).classList.add('ativa');
+            event.target.classList.add('ativa');
+            carregarDados();
+        }
+
+        // ============================================
+        // CARREGAR DADOS
+        // ============================================
+        function carregarDados() {
+            carregarVagas();
+            carregarVeiculos();
+            carregarClientes();
+            carregarEstacionados();
+            carregarEstatisticas();
+            carregarHistorico();
+            atualizarSelects();
+        }
+
+        // ============================================
+        // VAGAS
+        // ============================================
+        function carregarVagas() {
+            const vagas = db.listarVagas();
+            const container = document.getElementById('vagasContainer');
+            container.innerHTML = '';
+            vagas.forEach(vaga => {
+                const div = document.createElement('div');
+                div.className = `vaga ${vaga.tipo} ${vaga.ocupado ? 'ocupada' : ''}`;
+                div.innerHTML = `
+                    <strong>Vaga ${vaga.numero}</strong><br>
+                    ${vaga.tipo === 'preferencial' ? '⭐ Preferencial' : '• Normal'}<br>
+                    ${vaga.ocupado ? vaga.placa : 'Livre'}
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // ============================================
+        // VEÍCULOS
+        // ============================================
+        function carregarVeiculos() {
+            const veiculos = db.listarVeiculos();
+            const tbody = document.querySelector('#tabelaVeiculos tbody');
+            tbody.innerHTML = '';
+            veiculos.forEach(v => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${v.placa}</td>
+                        <td>${v.modelo}</td>
+                        <td>${v.cor}</td>
+                        <td>${v.ano}</td>
+                        <td>${v.tamanho}</td>
+                        <td>${v.tipo}</td>
+                        <td>${v.cliente || 'Não vinculado'}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        document.getElementById('formVeiculo').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const resultado = db.cadastrarVeiculo(
+                document.getElementById('placa').value,
+                document.getElementById('modelo').value,
+                document.getElementById('cor').value,
+                document.getElementById('ano').value,
+                document.getElementById('tamanho').value,
+                document.getElementById('tipo').value
+            );
+            mostrarStatus(resultado.message, resultado.success);
+            if (resultado.success) {
+                e.target.reset();
+                carregarDados();
+            }
+        });
+
+        // ============================================
+        // CLIENTES - COM ENDEREÇO SEPARADO
+        // ============================================
+        function carregarClientes() {
+            const clientes = db.listarClientes();
+            const tbody = document.querySelector('#tabelaClientes tbody');
+            tbody.innerHTML = '';
+            clientes.forEach(c => {
+                // Mostra endereço formatado de forma resumida
+                const enderecoResumido = c.endereco || `${c.rua}, ${c.numero}${c.complemento ? ' - ' + c.complemento : ''}, ${c.bairro}, ${c.cidade} - ${c.estado}`;
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${c.nome}</td>
+                        <td>${c.cpf}</td>
+                        <td>${c.telefone || '-'}</td>
+                        <td>${c.email || '-'}</td>
+                        <td style="font-size: 13px;">${enderecoResumido || '-'}</td>
+                        <td>${c.veiculo || '-'}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        document.getElementById('formCliente').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const cep = document.getElementById('cepCliente').value;
+            const rua = document.getElementById('ruaCliente').value;
+            const numero = document.getElementById('numeroCliente').value;
+            const bairro = document.getElementById('bairroCliente').value;
+            const cidade = document.getElementById('cidadeCliente').value;
+            const estado = document.getElementById('estadoCliente').value;
+            const complemento = document.getElementById('complementoCliente').value;
+            
+            // Validação básica do endereço
+            if (!rua || !numero || !bairro || !cidade || !estado) {
+                mostrarStatus('Preencha todos os campos do endereço!', false);
+                return;
+            }
+            
+            const resultado = db.cadastrarCliente(
+                document.getElementById('cpfCliente').value,
+                document.getElementById('nomeCliente').value,
+                document.getElementById('telefoneCliente').value,
+                document.getElementById('emailCliente').value,
+                cep,
+                rua,
+                numero,
+                bairro,
+                cidade,
+                estado,
+                complemento,
+                document.getElementById('veiculoCliente').value
+            );
+            
+            mostrarStatus(resultado.message, resultado.success);
+            if (resultado.success) {
+                e.target.reset();
+                carregarDados();
+            }
+        });
+
+        // ============================================
+        // ENTRADA
+        // ============================================
+        function carregarEstacionados() {
+            const estacionados = db.getEstacionados();
+            
+            const tbodyParcial = document.querySelector('#tabelaEstacionadosParcial tbody');
+            tbodyParcial.innerHTML = '';
+            estacionados.forEach(e => {
+                tbodyParcial.innerHTML += `
+                    <tr>
+                        <td>${e.placa}</td>
+                        <td>${e.modelo}</td>
+                        <td>${e.vaga}</td>
+                        <td>${new Date(e.entrada).toLocaleString()}</td>
+                    </tr>
+                `;
+            });
+            
+            const tbodyCompleta = document.querySelector('#tabelaEstacionados tbody');
+            tbodyCompleta.innerHTML = '';
+            estacionados.forEach(e => {
+                tbodyCompleta.innerHTML += `
+                    <tr>
+                        <td>${e.placa}</td>
+                        <td>${e.modelo}</td>
+                        <td>${e.cliente || 'Não vinculado'}</td>
+                        <td>${e.vaga}</td>
+                        <td>${new Date(e.entrada).toLocaleString()}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        document.getElementById('formEntrada').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const resultado = db.registrarEntrada(
+                document.getElementById('placaEntrada').value,
+                document.getElementById('tipoVaga').value
+            );
+            mostrarStatus(resultado.message, resultado.success);
+            if (resultado.success) {
+                e.target.reset();
+                carregarDados();
+            }
+        });
+
+        // ============================================
+        // SAÍDA
+        // ============================================
+        document.getElementById('formSaida').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const resultado = db.registrarSaida(
+                document.getElementById('veiculoSaida').value,
+                document.getElementById('tipoPagamento').value
+            );
+            
+            if (resultado.success) {
+                const detalhesDiv = document.getElementById('detalhesPagamento');
+                const infoDiv = document.getElementById('infoPagamento');
+                infoDiv.innerHTML = `
+                    <p><strong>Placa:</strong> ${document.getElementById('veiculoSaida').value}</p>
+                    <p><strong>Cliente:</strong> ${resultado.cliente || 'Não cadastrado'}</p>
+                    <p><strong>Tempo estacionado:</strong> ${resultado.horas} horas</p>
+                    ${resultado.desconto > 0 ? `<p><strong>Desconto (10%):</strong> -R$ ${resultado.desconto.toFixed(2)}</p>` : ''}
+                    <p><strong>Valor pago:</strong> R$ ${resultado.valor.toFixed(2)}</p>
+                `;
+                detalhesDiv.style.display = 'block';
+                mostrarStatus(resultado.message, true);
+                e.target.reset();
+                carregarDados();
+                
+                setTimeout(() => {
+                    detalhesDiv.style.display = 'none';
+                }, 5000);
+            } else {
+                mostrarStatus(resultado.message, false);
+            }
+        });
+
+        // ============================================
+        // RELATÓRIOS
+        // ============================================
+        function carregarEstatisticas() {
+            const stats = db.getEstatisticas();
+            document.getElementById('totalVagas').textContent = stats.totalVagas;
+            document.getElementById('vagasOcupadas').textContent = stats.vagasOcupadas;
+            document.getElementById('faturamentoTotal').textContent = `R$ ${stats.faturamento.toFixed(2)}`;
+            document.getElementById('totalClientes').textContent = stats.totalClientes;
+        }
+
+        function carregarHistorico() {
+            const historico = db.getHistorico();
+            const tbody = document.querySelector('#tabelaHistorico tbody');
+            tbody.innerHTML = '';
+            historico.forEach(h => {
+                const entrada = new Date(h.entrada);
+                const saida = new Date(h.saida);
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${h.placa}</td>
+                        <td>${h.cliente || 'Não vinculado'}</td>
+                        <td>${entrada.toLocaleString()}</td>
+                        <td>${saida.toLocaleString()}</td>
+                        <td>${h.horas} horas</td>
+                        <td>R$ ${h.valor.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // ============================================
+        // ATUALIZAR SELECTS
+        // ============================================
+        function atualizarSelects() {
+            const veiculos = db.listarVeiculos();
+            const clientes = db.listarClientes();
+            const estacionados = db.getEstacionados();
+            
+            const placasVinculadas = clientes.map(c => c.placa);
+            const placasEstacionadas = estacionados.map(e => e.placa);
+            
+            // Select de cliente
+            const selectCliente = document.getElementById('veiculoCliente');
+            selectCliente.innerHTML = '<option value="">Selecione um veículo</option>';
+            veiculos.forEach(v => {
+                if (!placasVinculadas.includes(v.placa)) {
+                    selectCliente.innerHTML += `<option value="${v.placa}">${v.placa} - ${v.modelo}</option>`;
+                }
+            });
+            
+            // Select de entrada
+            const selectEntrada = document.getElementById('placaEntrada');
+            selectEntrada.innerHTML = '<option value="">Selecione um veículo</option>';
+            veiculos.forEach(v => {
+                if (!placasEstacionadas.includes(v.placa)) {
+                    selectEntrada.innerHTML += `<option value="${v.placa}">${v.placa} - ${v.modelo}</option>`;
+                }
+            });
+            
+            // Select de saída
+            const selectSaida = document.getElementById('veiculoSaida');
+            selectSaida.innerHTML = '<option value="">Selecione um veículo</option>';
+            estacionados.forEach(e => {
+                selectSaida.innerHTML += `<option value="${e.placa}">${e.placa} - ${e.modelo} - Vaga ${e.vaga}</option>`;
+            });
+        }
+
+        // ============================================
+        // DADOS DE EXEMPLO
+        // ============================================
+        function adicionarDadosExemplo() {
+            db.cadastrarVeiculo('ABC-1234', 'Fiat Uno', 'Prata', 2020, 'Pequeno', 'Carro');
+            db.cadastrarVeiculo('XYZ-5678', 'Honda Civic', 'Preto', 2022, 'Médio', 'Carro');
+            db.cadastrarVeiculo('DEF-9012', 'Toyota Hilux', 'Branco', 2021, 'Grande', 'Caminhonete');
+            
+            db.cadastrarCliente(
+                '123.456.789-00',
+                'João Silva',
+                '(11) 99999-9999',
+                'joao@email.com',
+                '01234-567',
+                'Rua das Flores',
+                '123',
+                'Centro',
+                'São Paulo',
+                'SP',
+                'Apto 45',
+                'ABC-1234'
+            );
+        }
+
+        // ============================================
+        // INICIALIZAR SISTEMA
+        // ============================================
+        const dbData = db.getData();
+        if (dbData.veiculos.length === 0) {
+            adicionarDadosExemplo();
+        }
+        
+        carregarDados();
+        setInterval(carregarDados, 30000);
+    </script>
+</body>
+</html>
